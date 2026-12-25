@@ -371,6 +371,18 @@ static void test_boundaries_are_64_bit(void)
     zx_schedule_start(&schedule, 0U);
     ZX_CHECK_EQ(zx_schedule_deadline(&schedule),
                 (uint64_t)50000U * (uint64_t)S32Z_TICK_COUNTS);
+
+    /* Two legal frames can accumulate more ticks than a 32-bit counter holds. */
+    reset_manifest(2U, 0x40000000UL);
+    ZX_CHECK_EQ(zx_schedule_build(&manifest, 1U, 0UL, &schedule),
+                ZX_MANIFEST_SUCCESS);
+    zx_schedule_start(&schedule, 0U);
+    ZX_CHECK_EQ(zx_schedule_advance(&schedule), 1U);
+    ZX_CHECK_EQ(zx_schedule_advance(&schedule), 0U);
+    ZX_CHECK_EQ(zx_schedule_advance(&schedule), 1U);
+    ZX_CHECK_EQ(zx_schedule_deadline(&schedule), UINT64_C(0x100000000));
+    ZX_CHECK_EQ(zx_schedule_advance(&schedule), 0U);
+    ZX_CHECK_EQ(zx_schedule_deadline(&schedule), UINT64_C(0x140000000));
 }
 
 
